@@ -661,6 +661,20 @@ let watchlists = {
   custom: []
 };
 
+// Source URL lookup — maps source type + trader to real disclosure URLs
+const sourceUrls = {
+  'house.gov':   name => `https://disclosures.house.gov/FinancialDisclosure/ViewMemberSearchResult?LastName=${encodeURIComponent(name.split(' ').pop())}&State=&District=&FilingYear=2025&SearchYear=2025&action=Search`,
+  'senate.gov':  name => `https://efts.sec.gov/LATEST/search-index?q=%22${encodeURIComponent(name)}%22&dateRange=custom&startdt=2024-01-01&enddt=2025-12-31&forms=4`,
+  'SEC Form 4':  name => `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&company=&CIK=${encodeURIComponent(name)}&type=4&dateb=&owner=include&count=40&search_text=`,
+  'ARK 13F':     ()   => `https://ark-funds.com/funds/arkk/`,
+  'Reported':    name => `https://efts.sec.gov/LATEST/search-index?q=%22${encodeURIComponent(name)}%22&forms=4`,
+};
+
+function getSourceUrl(source, trader) {
+  const fn = sourceUrls[source];
+  return fn ? fn(trader) : '#';
+}
+
 let trades = [
   { id:1,  trader:"Nancy Pelosi",      group:"congress", ticker:"NVDA",  type:"buy",  amount:"$500K–$1M",   date:"2025-03-18", filed:"2025-03-25", delay:"7d delay",   source:"house.gov",  new:false },
   { id:2,  trader:"Elon Musk",         group:"trump",    ticker:"TSLA",  type:"sell", amount:"$5M–$25M",    date:"2025-03-15", filed:"2025-03-16", delay:"1d delay",   source:"SEC Form 4", new:true  },
@@ -744,7 +758,7 @@ function renderFeed() {
       <td><span class="type-badge type-${t.type}">${t.type==='buy'?'▲':'▼'} ${t.type.toUpperCase()}</span></td>
       <td><span class="amount-cell">${t.amount}</span></td>
       <td><span class="date-cell">${t.filed}<span class="delay-badge">${t.delay}</span></span></td>
-      <td><a class="source-link" href="#" onclick="return false">${t.source} ↗</a></td>
+      <td><a class="source-link" href="${getSourceUrl(t.source, t.trader)}" target="_blank" rel="noopener noreferrer">${t.source} ↗</a></td>
       <td><div class="alert-cell"><button class="${alertedTrades.has(t.id)?'alerted':''}" onclick="alertTrade(${t.id})">${alertedTrades.has(t.id)? '✓ Tracked':'+ Track'}</button></div></td>
     </tr>
   `).join('');
