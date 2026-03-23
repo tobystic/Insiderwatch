@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>INSIDER WATCH — Political & Insider Trade Tracker</title>
+<title>Tobi's Live Monitor of Global Trading Events</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -62,7 +62,21 @@
     color: var(--accent);
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+  }
+  .logo-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    object-fit: cover;
+    box-shadow: 0 0 0 0 rgba(0,229,160,0.4);
+    animation: avatarPulse 1.5s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes avatarPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,160,0.4); }
+    50%       { box-shadow: 0 0 0 5px rgba(0,229,160,0); }
   }
   .logo-dot {
     width: 8px; height: 8px;
@@ -73,6 +87,17 @@
   @keyframes pulse {
     0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,229,160,0.4); }
     50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(0,229,160,0); }
+  }
+  .logo-text { display: flex; flex-direction: column; gap: 1px; }
+  .logo-title { font-size: 18px; letter-spacing: 0.12em; color: var(--accent); line-height: 1; }
+  .logo-subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    text-transform: uppercase;
+    line-height: 1;
   }
   .header-meta { display: flex; gap: 20px; align-items: center; }
   .status-pill {
@@ -431,8 +456,15 @@
 
 <div class="header">
   <div class="logo">
-    <div class="logo-dot"></div>
-    INSIDER WATCH
+    <img class="logo-avatar"
+         src="https://avatars.githubusercontent.com/tobystic"
+         alt="Tobi"
+         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+    <div class="logo-dot" style="display:none"></div>
+    <div class="logo-text">
+      <span class="logo-title">INSIDER WATCH</span>
+      <span class="logo-subtitle">Tobi's Live Monitor of Global Trading Events</span>
+    </div>
   </div>
   <div class="header-meta">
     <span class="last-updated" id="lastUpdated">Last sync: --</span>
