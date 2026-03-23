@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INSIDER WATCH — Political & Insider Trade Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1f2530;
+    --accent: #00e5a0;
+    --accent2: #ff4d6d;
+    --accent3: #f5c842;
+    --text: #e8eaf0;
+    --muted: #5a6278;
+    --buy: #00e5a0;
+    --sell: #ff4d6d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline effect */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,229,160,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(0,229,160,0); }
+  }
+  .header-meta { display: flex; gap: 20px; align-items: center; }
+  .status-pill {
+    font-size: 10px;
+    padding: 3px 10px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 2px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .last-updated { color: var(--muted); font-size: 11px; }
+
+  .main {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: calc(100vh - 57px);
+  }
+
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    background: var(--surface);
+  }
+  .sidebar-section { margin-bottom: 24px; }
+  .sidebar-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 20px 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+
+  .watchlist-group { margin-bottom: 6px; }
+  .group-label {
+    font-size: 10px;
+    color: var(--muted);
+    padding: 6px 20px 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .watchlist-item {
+    display: flex;
+    align-items: center;
+    padding: 6px 20px;
+    cursor: pointer;
+    gap: 8px;
+    transition: background 0.15s;
+    border-left: 2px solid transparent;
+  }
+  .watchlist-item:hover { background: var(--surface2); }
+  .watchlist-item.active { background: var(--surface2); border-left-color: var(--accent); }
+  .watchlist-item input[type=checkbox] { accent-color: var(--accent); width: 13px; height: 13px; }
+  .item-name { flex: 1; font-size: 12px; }
+  .item-count {
+    font-size: 10px;
+    color: var(--accent);
+    background: rgba(0,229,160,0.1);
+    padding: 1px 6px;
+    border-radius: 2px;
+  }
+
+  .filter-section { padding: 0 20px; }
+  .filter-row { margin-bottom: 12px; }
+  .filter-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+    display: block;
+  }
+  .filter-buttons { display: flex; gap: 4px; flex-wrap: wrap; }
+  .filter-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { background: rgba(0,229,160,0.15); border-color: var(--accent); color: var(--accent); }
+
+  .notification-setup { padding: 0 20px; }
+  .notif-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .toggle {
+    width: 36px; height: 18px;
+    background: var(--border);
+    border-radius: 9px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 12px; height: 12px;
+    background: #fff;
+    border-radius: 50%;
+    top: 3px; left: 3px;
+    transition: left 0.2s;
+  }
+  .toggle.on::after { left: 21px; }
+
+  .content { display: flex; flex-direction: column; }
+  .content-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .view-tabs {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .view-tab {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 6px 16px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    border-right: 1px solid var(--border);
+    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .view-tab:last-child { border-right: none; }
+  .view-tab:hover { color: var(--text); }
+  .view-tab.active { background: var(--surface2); color: var(--accent); }
+
+  .search-box { flex: 1; max-width: 280px; position: relative; }
+  .search-box input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    padding: 7px 12px 7px 32px;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box::before {
+    content: '⌕';
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .stats-bar { display: flex; margin-left: auto; }
+  .stat-item { padding: 4px 16px; border-left: 1px solid var(--border); text-align: center; }
+  .stat-val { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+  .stat-val.buy { color: var(--buy); }
+  .stat-val.sell { color: var(--sell); }
+  .stat-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  .feed { flex: 1; overflow-y: auto; }
+  .feed-table { width: 100%; border-collapse: collapse; }
+  .feed-table thead { position: sticky; top: 0; z-index: 10; }
+  .feed-table th {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .feed-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+    animation: slideIn 0.3s ease both;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .feed-table tbody tr:hover { background: var(--surface2); }
+  .feed-table tbody tr.new-row { animation: newFlash 1.5s ease both; }
+  @keyframes newFlash {
+    0% { background: rgba(0,229,160,0.15); }
+    100% { background: transparent; }
+  }
+  .feed-table td { padding: 12px 16px; vertical-align: middle; }
+
+  .trader-cell { display: flex; flex-direction: column; gap: 2px; }
+  .trader-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; }
+
+  .group-tag {
+    display: inline-block;
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+  }
+  .tag-congress { background: rgba(90,130,255,0.2); color: #7a9fff; border: 1px solid rgba(90,130,255,0.3); }
+  .tag-trump    { background: rgba(245,200,66,0.15); color: #f5c842; border: 1px solid rgba(245,200,66,0.3); }
+  .tag-news     { background: rgba(255,150,80,0.15); color: #ff9650; border: 1px solid rgba(255,150,80,0.3); }
+  .tag-custom   { background: rgba(180,100,255,0.15); color: #c070ff; border: 1px solid rgba(180,100,255,0.3); }
+
+  .ticker-cell { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 0.05em; }
+
+  .type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .type-buy  { background: rgba(0,229,160,0.1); color: var(--buy); border: 1px solid rgba(0,229,160,0.2); }
+  .type-sell { background: rgba(255,77,109,0.1); color: var(--sell); border: 1px solid rgba(255,77,109,0.2); }
+
+  .amount-cell { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; }
+  .date-cell { color: var(--muted); font-size: 11px; }
+  .delay-badge { font-size: 9px; color: #f5c842; display: block; margin-top: 2px; }
+
+  .source-link { color: var(--accent); text-decoration: none; font-size: 11px; opacity: 0.7; transition: opacity 0.15s; }
+  .source-link:hover { opacity: 1; }
+
+  .alert-cell button {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .alert-cell button:hover { border-color: var(--accent); color: var(--accent); }
+  .alert-cell button.alerted { border-color: var(--accent); color: var(--accent); background: rgba(0,229,160,0.1); }
+
+  .empty-state { text-align: center; padding: 80px 40px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 16px; opacity: 0.4; }
+  .empty-title { font-family: 'Syne', sans-serif; font-size: 16px; color: var(--text); margin-bottom: 8px; }
+
+  .toast-container { position: fixed; top: 70px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-left: 3px solid var(--accent);
+    padding: 12px 16px;
+    width: 300px;
+    animation: toastIn 0.3s ease both;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+  .toast.sell { border-color: var(--sell); border-left-color: var(--sell); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .toast-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .toast-body { font-size: 11px; color: var(--muted); }
+
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); z-index: 1000;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); width: 420px; padding: 24px; }
+  .modal-title {
+    font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700;
+    margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-close { cursor: pointer; color: var(--muted); font-size: 18px; }
+  .modal-close:hover { color: var(--text); }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+  .form-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: 'Space Mono', monospace; font-size: 13px;
+    padding: 8px 12px; border-radius: 2px; outline: none;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: 'Space Mono', monospace; font-size: 13px;
+    padding: 8px 12px; border-radius: 2px; outline: none; appearance: none;
+  }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  .btn { font-family: 'Space Mono', monospace; font-size: 12px; padding: 8px 20px; border-radius: 2px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: #000; border: none; font-weight: 700; }
+  .btn-primary:hover { background: #00c88a; }
+  .btn-ghost { background: none; border: 1px solid var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+
+  .add-btn {
+    font-family: 'Space Mono', monospace; font-size: 11px; background: none;
+    border: 1px dashed var(--border); color: var(--muted); padding: 5px 12px;
+    cursor: pointer; margin: 8px 20px 0; width: calc(100% - 40px); text-align: center;
+    transition: all 0.15s; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .refresh-btn {
+    font-family: 'Space Mono', monospace; font-size: 11px; background: none;
+    border: 1px solid var(--border); color: var(--muted); padding: 6px 14px;
+    cursor: pointer; border-radius: 2px; transition: all 0.15s; text-transform: uppercase;
+    letter-spacing: 0.08em; display: flex; align-items: center; gap: 6px;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .refresh-btn.spinning span { display: inline-block; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .data-source-note {
+    padding: 10px 24px; background: rgba(245,200,66,0.05);
+    border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .data-source-note a { color: #f5c842; text-decoration: none; }
+  .data-source-note a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    INSIDER WATCH
+  </div>
+  <div class="header-meta">
+    <span class="last-updated" id="lastUpdated">Last sync: --</span>
+    <span class="status-pill">LIVE MONITOR</span>
+  </div>
+</div>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-title">Watchlists</div>
+      <div class="watchlist-group">
+        <div class="group-label">Congress</div>
+        <div id="congress-list"></div>
+      </div>
+      <div class="watchlist-group">
+        <div class="group-label">Trump Circle</div>
+        <div id="trump-list"></div>
+      </div>
+      <div class="watchlist-group">
+        <div class="group-label">News Traders</div>
+        <div id="news-list"></div>
+      </div>
+      <div class="watchlist-group">
+        <div class="group-label">Custom</div>
+        <div id="custom-list"></div>
+      </div>
+      <button class="add-btn" onclick="openAddModal()">+ Add Trader</button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">Filters</div>
+      <div class="filter-section">
+        <div class="filter-row">
+          <span class="filter-label">Trade Type</span>
+          <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="type" data-val="all" onclick="setFilter('type','all',this)">All</button>
+            <button class="filter-btn" data-filter="type" data-val="buy" onclick="setFilter('type','buy',this)">Buy</button>
+            <button class="filter-btn" data-filter="type" data-val="sell" onclick="setFilter('type','sell',this)">Sell</button>
+          </div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">Amount</span>
+          <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="amt" data-val="all" onclick="setFilter('amt','all',this)">All</button>
+            <button class="filter-btn" data-filter="amt" data-val="100k" onclick="setFilter('amt','100k',this)">$100K+</button>
+            <button class="filter-btn" data-filter="amt" data-val="1m" onclick="setFilter('amt','1m',this)">$1M+</button>
+          </div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">Period</span>
+          <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="period" data-val="all" onclick="setFilter('period','all',this)">All</button>
+            <button class="filter-btn" data-filter="period" data-val="7d" onclick="setFilter('period','7d',this)">7D</button>
+            <button class="filter-btn" data-filter="period" data-val="30d" onclick="setFilter('period','30d',this)">30D</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">Notifications</div>
+      <div class="notification-setup">
+        <div class="notif-row">
+          <span>Browser Alerts</span>
+          <div class="toggle on" id="toggle-browser" onclick="toggleNotif('browser',this)"></div>
+        </div>
+        <div class="notif-row">
+          <span>Large Trades ($1M+)</span>
+          <div class="toggle on" id="toggle-large" onclick="toggleNotif('large',this)"></div>
+        </div>
+        <div class="notif-row">
+          <span>New Traders</span>
+          <div class="toggle" id="toggle-new" onclick="toggleNotif('new',this)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="data-source-note">
+      ⚠️ Demo data shown. Connect live feeds:
+      <a href="https://disclosures.house.gov" target="_blank">House Disclosures</a> ·
+      <a href="https://efts.sec.gov" target="_blank">Senate eFiling</a> ·
+      <a href="https://www.capitoltrades.com" target="_blank">Capitol Trades API</a> ·
+      <a href="https://www.quiverquant.com" target="_blank">Quiver Quant</a>
+    </div>
+    <div class="content-header">
+      <div class="view-tabs">
+        <button class="view-tab active" onclick="setView('feed',this)">Feed</button>
+        <button class="view-tab" onclick="setView('chart',this)">By Ticker</button>
+        <button class="view-tab" onclick="setView('traders',this)">Traders</button>
+      </div>
+      <div class="search-box">
+        <input type="text" placeholder="Search ticker, name..." id="searchInput" oninput="renderFeed()">
+      </div>
+      <button class="refresh-btn" id="refreshBtn" onclick="simulateRefresh()">
+        <span>↻</span> Refresh
+      </button>
+      <div class="stats-bar">
+        <div class="stat-item">
+          <div class="stat-val buy" id="statBuys">0</div>
+          <div class="stat-label">Buys</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val sell" id="statSells">0</div>
+          <div class="stat-label">Sells</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val" id="statTotal">0</div>
+          <div class="stat-label">Total</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feed" id="feedContent">
+      <table class="feed-table">
+        <thead>
+          <tr>
+            <th>Trader</th>
+            <th>Group</th>
+            <th>Ticker</th>
+            <th>Type</th>
+            <th>Amount</th>
+            <th>Date Filed</th>
+            <th>Source</th>
+            <th>Alert</th>
+          </tr>
+        </thead>
+        <tbody id="feedBody"></tbody>
+      </table>
+    </div>
+
+    <div id="chartView" style="display:none; padding:24px;">
+      <div id="tickerChart"></div>
+    </div>
+
+    <div id="tradersView" style="display:none; padding:24px;">
+      <div id="tradersGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-title">
+      Add Trader to Watchlist
+      <span class="modal-close" onclick="closeAddModal()">✕</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input class="form-input" id="newTraderName" placeholder="e.g. Nancy Pelosi" type="text">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Role / Title</label>
+      <input class="form-input" id="newTraderRole" placeholder="e.g. House Speaker (D-CA)" type="text">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Group</label>
+      <select class="form-select" id="newTraderGroup">
+        <option value="congress">Congress</option>
+        <option value="trump">Trump Circle</option>
+        <option value="news">News Traders</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addTrader()">Add to Watchlist</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let watchlists = {
+  congress: [
+    { name: "Nancy Pelosi",         role: "House (D-CA)",  active: true,  count: 12 },
+    { name: "Tommy Tuberville",     role: "Senate (R-AL)", active: true,  count: 8  },
+    { name: "Dan Crenshaw",         role: "House (R-TX)",  active: true,  count: 5  },
+    { name: "Josh Gottheimer",      role: "House (D-NJ)",  active: true,  count: 7  },
+    { name: "Marjorie Taylor Greene",role:"House (R-GA)", active: false, count: 3  },
+  ],
+  trump: [
+    { name: "Elon Musk",        role: "DOGE / Tesla CEO",   active: true, count: 15 },
+    { name: "Vivek Ramaswamy",  role: "DOGE Co-founder",    active: true, count: 4  },
+    { name: "David Sacks",      role: "AI/Crypto Czar",     active: true, count: 6  },
+  ],
+  news: [
+    { name: "Jim Cramer",   role: "CNBC Mad Money",  active: true, count: 20 },
+    { name: "Cathie Wood",  role: "ARK Invest CEO",  active: true, count: 9  },
+  ],
+  custom: []
+};
+
+let trades = [
+  { id:1,  trader:"Nancy Pelosi",      group:"congress", ticker:"NVDA",  type:"buy",  amount:"$500K–$1M",   date:"2025-03-18", filed:"2025-03-25", delay:"7d delay",   source:"house.gov",  new:false },
+  { id:2,  trader:"Elon Musk",         group:"trump",    ticker:"TSLA",  type:"sell", amount:"$5M–$25M",    date:"2025-03-15", filed:"2025-03-16", delay:"1d delay",   source:"SEC Form 4", new:true  },
+  { id:3,  trader:"Tommy Tuberville",  group:"congress", ticker:"AAPL",  type:"buy",  amount:"$15K–$50K",   date:"2025-03-14", filed:"2025-03-20", delay:"6d delay",   source:"senate.gov", new:false },
+  { id:4,  trader:"Jim Cramer",        group:"news",     ticker:"META",  type:"buy",  amount:"$50K–$100K",  date:"2025-03-12", filed:"2025-03-12", delay:"Same day",   source:"Reported",   new:false },
+  { id:5,  trader:"Dan Crenshaw",      group:"congress", ticker:"LMT",   type:"sell", amount:"$100K–$250K", date:"2025-03-10", filed:"2025-03-14", delay:"4d delay",   source:"house.gov",  new:false },
+  { id:6,  trader:"David Sacks",       group:"trump",    ticker:"COIN",  type:"buy",  amount:"$1M–$5M",     date:"2025-03-08", filed:"2025-03-09", delay:"1d delay",   source:"SEC Form 4", new:false },
+  { id:7,  trader:"Josh Gottheimer",   group:"congress", ticker:"AMZN",  type:"buy",  amount:"$100K–$250K", date:"2025-03-07", filed:"2025-03-12", delay:"5d delay",   source:"house.gov",  new:false },
+  { id:8,  trader:"Cathie Wood",       group:"news",     ticker:"PLTR",  type:"buy",  amount:"$2M–$10M",    date:"2025-03-06", filed:"2025-03-06", delay:"Same day",   source:"ARK 13F",    new:false },
+  { id:9,  trader:"Nancy Pelosi",      group:"congress", ticker:"MSFT",  type:"sell", amount:"$250K–$500K", date:"2025-03-03", filed:"2025-03-10", delay:"7d delay",   source:"house.gov",  new:false },
+  { id:10, trader:"Elon Musk",         group:"trump",    ticker:"SPACEX",type:"buy",  amount:"$50M+",       date:"2025-02-28", filed:"2025-03-01", delay:"1d delay",   source:"SEC Form 4", new:false },
+  { id:11, trader:"Vivek Ramaswamy",   group:"trump",    ticker:"RXRX",  type:"sell", amount:"$500K–$1M",   date:"2025-02-25", filed:"2025-02-26", delay:"1d delay",   source:"SEC Form 4", new:false },
+  { id:12, trader:"Tommy Tuberville",  group:"congress", ticker:"RTX",   type:"buy",  amount:"$50K–$100K",  date:"2025-02-20", filed:"2025-02-26", delay:"6d delay",   source:"senate.gov", new:false },
+];
+
+let alertedTrades = new Set();
+let filters = { type: 'all', amt: 'all', period: 'all' };
+let notifSettings = { browser: true, large: true, new: false };
+
+function renderSidebar() {
+  ['congress','trump','news','custom'].forEach(group => {
+    const el = document.getElementById(`${group}-list`);
+    el.innerHTML = watchlists[group].map((t, i) => `
+      <div class="watchlist-item ${t.active ? 'active' : ''}" onclick="toggleTrader('${group}',${i})">
+        <input type="checkbox" ${t.active ? 'checked' : ''} onclick="event.stopPropagation(); toggleTrader('${group}',${i})">
+        <span class="item-name">${t.name}</span>
+        <span class="item-count">${t.count}</span>
+      </div>
+    `).join('');
+  });
+}
+
+function toggleTrader(group, idx) {
+  watchlists[group][idx].active = !watchlists[group][idx].active;
+  renderSidebar();
+  renderFeed();
+}
+
+function getGroupTag(group) {
+  const tags = {
+    congress: '<span class="group-tag tag-congress">Congress</span>',
+    trump:    '<span class="group-tag tag-trump">Trump Circle</span>',
+    news:     '<span class="group-tag tag-news">News Trader</span>',
+    custom:   '<span class="group-tag tag-custom">Custom</span>'
+  };
+  return tags[group] || '';
+}
+
+function filterTrades() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const activeTraders = new Set();
+  Object.keys(watchlists).forEach(g => watchlists[g].filter(t => t.active).forEach(t => activeTraders.add(t.name)));
+
+  return trades.filter(t => {
+    if (!activeTraders.has(t.trader)) return false;
+    if (filters.type !== 'all' && t.type !== filters.type) return false;
+    if (filters.amt === '1m') {
+      if (!['$1M','$2M','$5M','$10M','$25M','$50M'].some(x => t.amount.includes(x.replace('$','')))) return false;
+    }
+    if (search && !t.ticker.toLowerCase().includes(search) && !t.trader.toLowerCase().includes(search)) return false;
+    return true;
+  });
+}
+
+function renderFeed() {
+  const filtered = filterTrades();
+  const tbody = document.getElementById('feedBody');
+  document.getElementById('statBuys').textContent  = filtered.filter(t => t.type==='buy').length;
+  document.getElementById('statSells').textContent = filtered.filter(t => t.type==='sell').length;
+  document.getElementById('statTotal').textContent = filtered.length;
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">◎</div><div class="empty-title">No trades match current filters</div><div>Adjust watchlists or filters to see disclosures</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(t => `
+    <tr class="${t.new ? 'new-row' : ''}">
+      <td><div class="trader-cell"><div class="trader-name">${t.trader}</div></div></td>
+      <td>${getGroupTag(t.group)}</td>
+      <td><span class="ticker-cell">${t.ticker}</span></td>
+      <td><span class="type-badge type-${t.type}">${t.type==='buy'?'▲':'▼'} ${t.type.toUpperCase()}</span></td>
+      <td><span class="amount-cell">${t.amount}</span></td>
+      <td><span class="date-cell">${t.filed}<span class="delay-badge">${t.delay}</span></span></td>
+      <td><a class="source-link" href="#" onclick="return false">${t.source} ↗</a></td>
+      <td><div class="alert-cell"><button class="${alertedTrades.has(t.id)?'alerted':''}" onclick="alertTrade(${t.id})">${alertedTrades.has(t.id)? '✓ Tracked':'+ Track'}</button></div></td>
+    </tr>
+  `).join('');
+}
+
+function renderTickerChart() {
+  const counts = {};
+  trades.forEach(t => {
+    if (!counts[t.ticker]) counts[t.ticker] = { buy:0, sell:0 };
+    counts[t.ticker][t.type]++;
+  });
+  const sorted = Object.entries(counts).sort((a,b) => (b[1].buy+b[1].sell)-(a[1].buy+a[1].sell));
+  document.getElementById('tickerChart').innerHTML = `
+    <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:20px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;">Trade Frequency by Ticker</div>
+    <div style="display:grid;gap:10px;">
+      ${sorted.map(([ticker,c])=>{
+        const total=c.buy+c.sell, bp=Math.round(c.buy/total*100);
+        return `<div style="display:flex;align-items:center;gap:16px;">
+          <div style="width:70px;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;">${ticker}</div>
+          <div style="flex:1;height:28px;background:var(--surface2);border-radius:2px;overflow:hidden;position:relative;border:1px solid var(--border);">
+            <div style="width:${bp}%;height:100%;background:rgba(0,229,160,0.3);float:left;"></div>
+            <div style="width:${100-bp}%;height:100%;background:rgba(255,77,109,0.3);float:left;"></div>
+            <div style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--accent);">${c.buy} buy</div>
+            <div style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--sell);">${c.sell} sell</div>
+          </div>
+          <div style="width:30px;color:var(--muted);font-size:11px;text-align:right;">${total}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderTradersGrid() {
+  const stats = {};
+  trades.forEach(t => {
+    if (!stats[t.trader]) stats[t.trader] = { buys:0, sells:0, group:t.group };
+    stats[t.trader][t.type+'s']++;
+  });
+  document.getElementById('tradersGrid').innerHTML = `
+    <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:20px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;">Trader Activity Summary</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">
+      ${Object.entries(stats).map(([name,s])=>`
+        <div style="background:var(--surface);border:1px solid var(--border);padding:16px;transition:border-color .2s;"
+             onmouseenter="this.style.borderColor='var(--accent)'" onmouseleave="this.style.borderColor='var(--border)'">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;margin-bottom:4px;">${name}</div>
+          ${getGroupTag(s.group)}
+          <div style="margin-top:12px;display:flex;gap:12px;">
+            <div><div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--buy);">${s.buys}</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;">Buys</div></div>
+            <div><div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--sell);">${s.sells}</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;">Sells</div></div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function setFilter(key, val, btn) {
+  filters[key] = val;
+  document.querySelectorAll(`[data-filter="${key}"]`).forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderFeed();
+}
+
+function setView(view, btn) {
+  document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('feedContent').style.display  = view==='feed'    ? 'block' : 'none';
+  document.getElementById('chartView').style.display    = view==='chart'   ? 'block' : 'none';
+  document.getElementById('tradersView').style.display  = view==='traders' ? 'block' : 'none';
+  if (view==='chart')   renderTickerChart();
+  if (view==='traders') renderTradersGrid();
+}
+
+function alertTrade(id) {
+  alertedTrades.has(id) ? alertedTrades.delete(id) : alertedTrades.add(id);
+  renderFeed();
+}
+
+function toggleNotif(key, el) {
+  notifSettings[key] = !notifSettings[key];
+  el.classList.toggle('on');
+}
+
+function showToast(trade) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${trade.type}`;
+  t.innerHTML = `<div class="toast-title">${trade.type==='buy'?'▲':'▼'} ${trade.trader} — ${trade.ticker}</div>
+                 <div class="toast-body">${trade.type.toUpperCase()} · ${trade.amount} · ${trade.group}</div>`;
+  c.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .5s'; setTimeout(()=>t.remove(),500); }, 4000);
+}
+
+function simulateRefresh() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  setTimeout(()=>{
+    btn.classList.remove('spinning');
+    document.getElementById('lastUpdated').textContent = `Last sync: ${new Date().toLocaleTimeString()}`;
+    if (Math.random() > 0.4) {
+      const tickers  = ['AMZN','GOOGL','AMD','TSM','NFLX','DIS','BA','GE'];
+      const traders  = Object.values(watchlists).flat().filter(t=>t.active);
+      if (traders.length) {
+        const tr   = traders[Math.floor(Math.random()*traders.length)];
+        const grp  = Object.keys(watchlists).find(g=>watchlists[g].includes(tr));
+        const type = Math.random()>.5?'buy':'sell';
+        const nt   = {
+          id: Date.now(), trader: tr.name, group: grp,
+          ticker: tickers[Math.floor(Math.random()*tickers.length)], type,
+          amount: ['$15K–$50K','$50K–$100K','$100K–$250K','$1M–$5M'][Math.floor(Math.random()*4)],
+          date: new Date().toISOString().split('T')[0],
+          filed: new Date().toISOString().split('T')[0],
+          delay: 'Same day', source: grp==='congress'?'house.gov':'SEC Form 4', new: true
+        };
+        trades.unshift(nt);
+        renderFeed();
+        if (notifSettings.browser) showToast(nt);
+      }
+    }
+  }, 1200);
+}
+
+function openAddModal()  { document.getElementById('addModal').classList.add('open'); }
+function closeAddModal() { document.getElementById('addModal').classList.remove('open'); }
+function addTrader() {
+  const name  = document.getElementById('newTraderName').value.trim();
+  const role  = document.getElementById('newTraderRole').value.trim();
+  const group = document.getElementById('newTraderGroup').value;
+  if (!name) return;
+  watchlists[group].push({ name, role, active:true, count:0 });
+  renderSidebar();
+  closeAddModal();
+  document.getElementById('newTraderName').value = '';
+  document.getElementById('newTraderRole').value = '';
+}
+
+if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+  Notification.requestPermission();
+}
+
+renderSidebar();
+renderFeed();
+document.getElementById('lastUpdated').textContent = `Last sync: ${new Date().toLocaleTimeString()}`;
+setInterval(simulateRefresh, 60000);
+</script>
+</body>
+</html>
